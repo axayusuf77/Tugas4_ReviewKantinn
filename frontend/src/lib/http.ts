@@ -33,7 +33,10 @@ http.interceptors.response.use(
   (error: unknown) => {
     const apiError = toApiError(error)
     const url = axios.isAxiosError(error) ? (error.config?.url ?? '') : ''
-    const isCredentialCall = url.includes('/auth/login') || url.includes('/auth/register')
+    const isCredentialCall =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/logout')
 
     if (apiError.status === 401 && !isCredentialCall && getToken()) {
       clearToken()

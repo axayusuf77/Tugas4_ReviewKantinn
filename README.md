@@ -53,7 +53,9 @@ Aturan di frontend hanya menentukan apa yang **ditampilkan**. Yang memutuskan bo
 | Registrasi | `POST /auth/register` | `register` |
 | Login | `POST /auth/login` | `login` |
 | Info pengguna | `GET /auth/me` | `getMe` |
-| Logout | tidak ada endpoint | token dibuang di browser (`AuthContext`) |
+| Logout | `POST /auth/logout` | `logout` (backend mencatat audit LOGOUT, lalu token dibuang di browser) |
+| Riwayat audit (admin) | `GET /api/audit-logs?page=&pageSize=&action=&targetTable=&targetId=&userId=&from=&to=` | `getAuditLogs` |
+| Detail audit (admin) | `GET /api/audit-logs/:id` | `getAuditLog` |
 
 ## Cara menjalankan
 
@@ -72,6 +74,9 @@ Buat database kosong bernama `review_kantin`, lalu jalankan file di `backend/db/
 | `02-schema.sql` | Membuat tabel. |
 | `03-seed-full.sql` | Mengisi data contoh (10 warung). |
 | `04-demo-accounts-tugas4.sql` | Memberi password asli ke akun demo supaya bisa login. |
+| `05-audit-tugas5.sql` | Tugas 5: default waktu UTC, index, trigger append-only `TR_AUDIT_LOGS_AppendOnly`, dan DENY UPDATE/DELETE untuk akun aplikasi (ganti nama `yusuf` kalau user databasemu beda). |
+| `06-audit-append-only-test.sql` | Bukti: UPDATE dan DELETE langsung ke AUDIT_LOGS ditolak (jalankan manual, ambil screenshot). |
+| `07-audit-verify.sql` | Bukti: isi AUDIT_LOGS di database (ip_address, user_agent, result dari metadata). |
 
 File memakai pemisah `GO`. Di SSMS bisa langsung dijalankan. Kalau editor kamu tidak mengenali `GO` (misalnya DBeaver), pakai runner bawaan dari folder `backend` setelah `npm install`:
 
@@ -145,7 +150,7 @@ UPDATE dbo.USERS SET role = N'owner' WHERE email = N'emailmu@contoh.com';
 - Semua error Axios diseragamkan jadi satu bentuk `ApiError` (`frontend/src/lib/errors.ts`) yang memuat status, pesan, dan daftar error per field dari backend.
 - Respons 401 pada endpoint terlindungi mengosongkan sesi lalu mengarahkan ke halaman login, dan setelah login pengguna dibawa kembali ke halaman tujuannya.
 - Halaman terlindungi dijaga oleh `ProtectedRoute`: belum login diarahkan ke `/login`, role tidak cocok diarahkan ke `/forbidden`.
-- Backend tidak punya endpoint logout, jadi logout berarti membuang token di browser.
+- Logout memanggil `POST /auth/logout` agar backend mencatat audit LOGOUT, lalu token dibuang di browser. JWT bersifat stateless, jadi token secara teknis tetap valid sampai kedaluwarsa.
 
 Struktur kode frontend:
 
@@ -174,3 +179,14 @@ Catatan: route `GET /api/v1/reviews`, `DELETE /api/v1/reviews/:id`, dan `GET /ap
 
 - Token JWT di `localStorage` bisa dibaca skrip apa pun yang berjalan di halaman. Ini pilihan yang umum karena backend memakai Bearer token, dan frontend ini tidak merender HTML dari input pengguna. Kalau suatu saat dipakai sungguhan, cookie `httpOnly` lebih aman.
 - `.env` tidak boleh di-commit. Hanya `.env.example` yang ada di repository.
+
+
+## Tugas 5: Audit Log
+
+- **Dicatat:** `LOGIN` dan `LOGOUT` (metadata `role`, `ip_address`, `user_agent`, `result`; `target_table` = `USERS`, `target_id` = id user). Login gagal untuk akun yang ada dicatat `result: failed`. Email yang tidak terdaftar tidak bisa dicatat karena `user_id` wajib terisi.
+- **Bonus:** `CREATE_/UPDATE_/DELETE_STALL` dan `CREATE_REVIEW` ditulis dalam transaksi yang sama dengan mutasinya (audit gagal = mutasi di-rollback).
+- **Endpoint (admin only):** `GET /api/audit-logs` (filter `targetId`, `userId`, `action`, `targetTable`, `from`, `to`, pagination di database) dan `GET /api/audit-logs/:id` (404 jika tidak ada). Tidak ada endpoint tulis. Juga tersedia di `/api/v1/audit-logs`.
+- **Append-only:** trigger `INSTEAD OF UPDATE, DELETE` + `DENY UPDATE, DELETE` untuk akun aplikasi (`db/05-audit-tugas5.sql`).
+- **Frontend:** halaman `/audit` (admin), filter, pagination, dan modal detail yang memanggil `GET /:id`.
+- **Pengujian:** `cd backend && npm test` (42 tes, database palsu di memori). `RUN_DB_TESTS=1 npm run test:db` menguji ke SQL Server sungguhan (butuh `.env` dan script 05).
+- **Catatan:** audit baseline menu dan order (soal D.6) tidak ada di proyek ini; padanannya adalah audit warung dan review.

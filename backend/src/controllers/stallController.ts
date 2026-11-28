@@ -39,8 +39,8 @@ export class StallController {
 
   createStall = async (req: Request, res: Response): Promise<void> => {
     const body = getValidated<CreateStallInput>(res, 'body');
-    const { id: ownerId } = getUser(req);
-    const stall = await this.stallService.createStall(body, ownerId);
+    const user = getUser(req);
+    const stall = await this.stallService.createStall(body, user);
     res.status(201).json({ status: 'success', data: stall });
   };
 
@@ -52,9 +52,9 @@ export class StallController {
     res.status(200).json({ status: 'success', data: stall });
   };
 
-  deleteStall = async (_req: Request, res: Response): Promise<void> => {
+  deleteStall = async (req: Request, res: Response): Promise<void> => {
     const { id } = getValidated<IdParam>(res, 'params');
-    const stall = await this.stallService.deleteStall(id);
+    const stall = await this.stallService.deleteStall(id, getUser(req));
     res.status(200).json({ status: 'success', data: stall });
   };
 }

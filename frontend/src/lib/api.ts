@@ -1,5 +1,8 @@
 import type { AxiosResponse } from 'axios'
 import type {
+  AuditLog,
+  AuditLogFilters,
+  AuditLogList,
   LoginPayload,
   LoginResult,
   PageMeta,
@@ -119,4 +122,31 @@ export async function login(payload: LoginPayload): Promise<LoginResult> {
 
 export async function getMe(): Promise<User> {
   return unwrap<User>(await http.get('/auth/me')).data
+}
+
+/** Logout: backend mencatat audit LOGOUT. Token dibuang oleh pemanggil. */
+export async function logout(): Promise<void> {
+  await http.post('/auth/logout', undefined, { timeout: 3000 })
+}
+
+/* ---------------------------- Audit log (admin) ---------------------------- */
+
+export async function getAuditLogs(filters: AuditLogFilters = {}): Promise<AuditLogList> {
+  const params: Record<string, string | number> = {}
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params[key] = value
+  }
+
+  const envelope = unwrap<AuditLogList>(await http.get('/api/audit-logs', { params }))
+
+  if (!Array.isArray(envelope.data?.items) || !envelope.data.pagination) {
+    throw new ApiError(200, 'INVALID_RESPONSE', 'Daftar audit tidak valid.')
+  }
+
+  return envelope.data
+}
+
+/** Detail satu catatan audit (GET /api/audit-logs/:id). */
+export async function getAuditLog(id: number): Promise<AuditLog> {
+  return unwrap<AuditLog>(await http.get(`/api/audit-logs/${id}`)).data
 }

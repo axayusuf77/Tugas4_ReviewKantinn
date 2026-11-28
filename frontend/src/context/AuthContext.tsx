@@ -20,7 +20,7 @@ interface AuthContextValue {
   isReady: boolean
   login: (email: string, password: string) => Promise<User>
   register: (payload: RegisterPayload) => Promise<User>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -75,8 +75,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const register = useCallback((payload: RegisterPayload) => api.register(payload), [])
 
-  // Backend tidak punya endpoint logout: sesi berakhir dengan membuang token di browser.
-  const logout = useCallback(() => {
+  // Beri tahu backend (supaya LOGOUT tercatat di audit log), lalu buang token di browser.
+  // Kalau request gagal (backend mati, token kedaluwarsa), pengguna tetap keluar.
+  const logout = useCallback(async () => {
+    try {
+      await api.logout()
+    } catch {
+      // best-effort: kegagalan di sini tidak boleh menahan pengguna di dalam sesi
+    }
     clearToken()
     setUser(null)
   }, [])
