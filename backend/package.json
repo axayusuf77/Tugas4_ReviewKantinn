@@ -6,6 +6,9 @@
   "main": "src/index.ts",
   "scripts": {
     "start": "tsx src/index.ts",
+    "test": "tsx --test test/audit.test.ts",
+    "test:db": "tsx --test test/db-integration.test.ts",
+    "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/index.ts"
   },
   "type": "commonjs",

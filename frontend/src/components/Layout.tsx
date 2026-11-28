@@ -10,8 +10,8 @@ export function Layout() {
   const toast = useToast()
   const navigate = useNavigate()
 
-  function handleLogout() {
-    logout()
+  async function handleLogout() {
+    await logout()
     toast.success('Kamu sudah keluar.')
     navigate('/')
   }
@@ -33,6 +33,7 @@ export function Layout() {
               Warung
             </NavLink>
             {canCreateStall(user) && <NavLink to="/stalls/new">Tambah warung</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/audit">Audit</NavLink>}
           </nav>
 
           <div className="session">
@@ -43,7 +44,7 @@ export function Layout() {
                   <span className="session-name">{user.name}</span>
                   <span className="role-badge">{ROLE_LABEL[user.role]}</span>
                 </Link>
-                <button type="button" className="btn btn-header" onClick={handleLogout}>
+                <button type="button" className="btn btn-header" onClick={() => void handleLogout()}>
                   <LogOut aria-hidden="true" size={16} />
                   Keluar
                 </button>

@@ -2,6 +2,7 @@ interface PaginationProps {
   page: number
   totalPages: number
   onChange: (page: number) => void
+  label?: string
 }
 
 /** Nomor halaman yang ditampilkan: pertama, terakhir, dan dua tetangga halaman aktif. */
@@ -19,11 +20,16 @@ function visiblePages(page: number, totalPages: number): Array<number | 'gap'> {
   return result
 }
 
-export function Pagination({ page, totalPages, onChange }: PaginationProps) {
+export function Pagination({
+  page,
+  totalPages,
+  onChange,
+  label = 'Halaman daftar warung',
+}: PaginationProps) {
   if (totalPages <= 1) return null
 
   return (
-    <nav className="pager" aria-label="Halaman daftar warung">
+    <nav className="pager" aria-label={label}>
       <button
         type="button"
         className="btn"

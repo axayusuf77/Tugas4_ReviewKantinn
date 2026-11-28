@@ -11,6 +11,7 @@ import {
 } from '../schemas/stallSchema.ts';
 import { loginSchema, registerSchema } from '../schemas/authSchema.ts';
 import { createReviewSchema } from '../schemas/reviewSchema.ts';
+import { auditLogIdParamSchema, auditLogQuerySchema } from '../schemas/auditLogSchema.ts';
 
 const registry = new OpenAPIRegistry();
 
@@ -289,12 +290,93 @@ registry.registerPath({
   },
 });
 
+// ===== Tugas 5: Logout & Audit Log =====
+const auditItemSchema = registry.register(
+  'AuditLog',
+  z.object({
+    id: z.number().int().openapi({ example: 21 }),
+    userId: z.number().int().openapi({ example: 1 }),
+    userName: z.string().nullable().openapi({ example: 'Admin Kantin', description: 'Dari JOIN USERS' }),
+    userEmail: z.string().nullable().openapi({ example: 'admin@kantin.test', description: 'Dari JOIN USERS' }),
+    action: z.string().openapi({ example: 'LOGOUT' }),
+    targetTable: z.string().openapi({ example: 'USERS' }),
+    targetId: z.number().int().openapi({ example: 1 }),
+    metadata: z.any().openapi({
+      example: { role: 'admin', ip_address: '::1', user_agent: 'Mozilla/5.0', result: 'success' },
+    }),
+    createdAt: z.string().openapi({ example: '2026-11-11T10:15:00.000Z' }),
+  }),
+);
+
+const auditListResponse = registry.register(
+  'AuditLogListResponse',
+  z.object({
+    status: z.literal('success'),
+    data: z.object({
+      items: z.array(auditItemSchema),
+      pagination: z.object({
+        page: z.number().int(),
+        pageSize: z.number().int(),
+        total: z.number().int(),
+        totalPages: z.number().int(),
+      }),
+    }),
+  }),
+);
+
+const auditDetailResponse = registry.register(
+  'AuditLogDetailResponse',
+  z.object({ status: z.literal('success'), data: auditItemSchema }),
+);
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/logout',
+  summary: 'Logout (mencatat audit LOGOUT dengan ip_address & user_agent)',
+  description:
+    'JWT bersifat stateless: server mencatat kejadian logout, klien membuang token. Gagal menulis audit tidak menggagalkan logout.',
+  security: secured,
+  responses: {
+    200: { description: 'Logout berhasil' },
+    ...unauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/audit-logs',
+  summary: 'Daftar audit log dengan filter dan pagination (admin saja)',
+  security: secured,
+  request: { query: auditLogQuerySchema as never },
+  responses: {
+    200: { description: 'Daftar audit', content: json(auditListResponse) },
+    400: { description: 'Query tidak valid / parameter tidak dikenal / from > to', content: json(errorSchema) },
+    ...unauthorizedResponse,
+    ...forbiddenResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/audit-logs/{id}',
+  summary: 'Detail satu catatan audit (admin saja)',
+  security: secured,
+  request: { params: auditLogIdParamSchema },
+  responses: {
+    200: { description: 'Satu catatan audit', content: json(auditDetailResponse) },
+    400: { description: 'id tidak valid', content: json(errorSchema) },
+    ...unauthorizedResponse,
+    ...forbiddenResponse,
+    404: { description: 'Catatan audit tidak ditemukan', content: json(errorSchema) },
+  },
+});
+
 const generator = new OpenApiGeneratorV3(registry.definitions);
 
 export const openApiDocument = generator.generateDocument({
   openapi: '3.0.0',
   info: {
-    title: 'Review Kantin API - Tugas 3',
+    title: 'Review Kantin API - Tugas 5',
     version: '1.0.0',
     description: 'Dokumentasi OpenAPI 3.0 untuk validasi, error handling, dan autentikasi JWT.',
   },

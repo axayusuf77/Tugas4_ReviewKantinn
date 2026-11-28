@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { AuditLogPage } from './pages/AuditLogPage'
 import { AccountPage } from './pages/AccountPage'
 import { ForbiddenPage } from './pages/ForbiddenPage'
 import { LoginPage } from './pages/LoginPage'
@@ -30,6 +31,11 @@ export default function App() {
         <Route element={<ProtectedRoute roles={['owner', 'admin']} />}>
           <Route path="stalls/new" element={<StallFormPage mode="create" />} />
           <Route path="stalls/:id/edit" element={<StallFormPage mode="edit" />} />
+        </Route>
+
+        {/* Hanya admin */}
+        <Route element={<ProtectedRoute roles={['admin']} />}>
+          <Route path="audit" element={<AuditLogPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

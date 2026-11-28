@@ -57,3 +57,42 @@ export interface LoginResult {
   expiresIn: string
   user: User
 }
+
+/* ----------------------------- Audit log ----------------------------- */
+
+/** Satu catatan audit. userName dan userEmail berasal dari JOIN ke USERS di backend. */
+export interface AuditLog {
+  id: number
+  userId: number
+  userName: string | null
+  userEmail: string | null
+  action: string
+  targetTable: string
+  targetId: number
+  /** Objek JSON; LOGIN/LOGOUT berisi role, ip_address, user_agent, result. */
+  metadata: unknown
+  createdAt: string
+}
+
+export interface AuditPagination {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export interface AuditLogList {
+  items: AuditLog[]
+  pagination: AuditPagination
+}
+
+export interface AuditLogFilters {
+  page?: number
+  pageSize?: number
+  action?: string
+  targetTable?: string
+  targetId?: string
+  userId?: string
+  from?: string
+  to?: string
+}

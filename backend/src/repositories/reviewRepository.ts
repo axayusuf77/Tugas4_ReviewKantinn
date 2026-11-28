@@ -1,6 +1,7 @@
 import { and, avg, count, eq, sql } from 'drizzle-orm';
 import { getDb } from '../db/index.ts';
 import { reviews, stalls } from '../db/schema.ts';
+import type { DbExecutor } from '../db/transaction.ts';
 
 export interface CreateReviewParams {
   stallId: number;
@@ -19,8 +20,8 @@ export class ReviewRepository {
     return rows[0];
   }
 
-  async create(params: CreateReviewParams) {
-    const db = await getDb();
+  async create(params: CreateReviewParams, executor?: DbExecutor) {
+    const db = executor ?? (await getDb());
     const rows = await db
       .insert(reviews)
       .output()
@@ -34,8 +35,8 @@ export class ReviewRepository {
     return rows[0];
   }
 
-  async refreshStallSummary(stallId: number) {
-    const db = await getDb();
+  async refreshStallSummary(stallId: number, executor?: DbExecutor) {
+    const db = executor ?? (await getDb());
     const stats = await db
       .select({
         total: count(),

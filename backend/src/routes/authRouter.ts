@@ -4,11 +4,15 @@ import { validate } from '../middlewares/validate.ts';
 import { authenticate } from '../middlewares/auth.ts';
 import { loginSchema, registerSchema } from '../schemas/authSchema.ts';
 
-const authRouter = Router();
-const authController = new AuthController();
+export function createAuthRouter(authController: AuthController = new AuthController()): Router {
+  const router = Router();
 
-authRouter.post('/register', validate(registerSchema, 'body'), authController.register);
-authRouter.post('/login', validate(loginSchema, 'body'), authController.login);
-authRouter.get('/me', authenticate, authController.getMe);
+  router.post('/register', validate(registerSchema, 'body'), authController.register);
+  router.post('/login', validate(loginSchema, 'body'), authController.login);
+  router.post('/logout', authenticate, authController.logout);
+  router.get('/me', authenticate, authController.getMe);
 
-export { authRouter };
+  return router;
+}
+
+export const authRouter = createAuthRouter();
